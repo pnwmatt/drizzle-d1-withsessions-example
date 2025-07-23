@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>User Management</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+
+        .container {
+            display: flex;
+            gap: 20px;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .sidebar {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+            min-width: 300px;
+            max-width: 600px;
+        }
+
+        .content {
+            flex: 1;
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        .form-section {
+            margin-bottom: 30px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid #eee;
+        }
+
+        .form-section:last-child {
+            border-bottom: none;
+        }
+
+        .form-section h3 {
+            margin-top: 0;
+            color: #333;
+        }
+
+        input,
+        button {
+            padding: 10px;
+            margin: 5px 0;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+
+        input[type="text"],
+        input[type="email"],
+        input[type="number"] {
+            width: 100%;
+            box-sizing: border-box;
+        }
+
+        button {
+            background: #007cba;
+            color: white;
+            border: none;
+            cursor: pointer;
+            width: 100%;
+        }
+
+        button:hover {
+            background: #005a87;
+        }
+
+        #output {
+            width: 100%;
+            height: 400px;
+            font-family: monospace;
+            background: #f8f9fa;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            padding: 10px;
+            box-sizing: border-box;
+            resize: vertical;
+        }
+
+        .error {
+            color: #d32f2f;
+        }
+
+        .success {
+            color: #2e7d32;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <div class="sidebar">
+            <h2>Session API Settings</h2>
+            <div class="form-section">
+                <h3>Initial Bookmark</h3>
+                <p>This can be `first-unconstrained`, `first-primary`, `disabled`, or a specific bookmark value (like
+                    0000001a-00000002-00004f43-1e93383bae1885b68471aa04a3f85090).</p>
+                <input type="text" id="initialBookmark" placeholder="Initial Bookmark" required
+                    value="first-unconstrained">
+            </div>
+
+            <h2>User Management</h2>
+            <div class="form-section">
+                <h3>Create New User</h3>
+                <input type="text" id="userName" placeholder="Name" required>
+                <input type="email" id="userEmail" placeholder="Email" required>
+                <button onclick="createUser()">Create User</button>
+            </div>
+
+            <div class="form-section">
+                <h3>Get User by ID</h3>
+                <input type="number" id="userId" placeholder="User ID" min="1">
+                <button onclick="getUserById()">Get User</button>
+            </div>
+
+            <div class="form-section">
+                <h3>Get All Users</h3>
+                <button onclick="getAllUsers()">Get All Users</button>
+            </div>
+
+            <div class="form-section">
+                <h3>Delete User by ID</h3>
+                <input type="number" id="deleteUserId" placeholder="User ID" min="1">
+                <button onclick="deleteUserById()" style="background: #d32f2f;">Delete User</button>
+            </div>
+
+            <div class="form-section">
+                <h3>Delete All Users</h3>
+                <button onclick="deleteAllUsers()" style="background: #d32f2f;">Delete All Users</button>
+            </div>
+        </div>
+
+        <div class="content">
+            <h3>API Response</h3>
+            <textarea id="output" readonly placeholder="API responses will appear here..."></textarea>
+        </div>
+    </div>
+
+    <script>
+        function setOutput(data, isError = false) {
+            const output = document.getElementById('output');
+            output.value = JSON.stringify(data, null, 2);
+            output.className = isError ? 'error' : '';
+            document.getElementById('initialBookmark').value = data.bookmark || document.getElementById('initialBookmark').value;
+        }
+
+        async function createUser() {
+            const name = document.getElementById('userName').value.trim();
+            const email = document.getElementById('userEmail').value.trim();
+
+            if (!name || !email) {
+                setOutput({ error: 'Name and email are required' }, true);
+                return;
+            }
+
+            try {
+                const response = await fetch('/users?initialBookmark=' + encodeURIComponent(document.getElementById('initialBookmark').value), {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ name, email })
+                });
+
+                const data = await response.json();
+                setOutput(data, !response.ok);
+
+                if (response.ok) {
+                    document.getElementById('userName').value = '';
+                    document.getElementById('userEmail').value = '';
+                }
+            } catch (error) {
+                setOutput({ error: 'Network error: ' + error.message }, true);
+            }
+        }
+
+        async function getUserById() {
+            const userId = document.getElementById('userId').value;
+
+            if (!userId) {
+                setOutput({ error: 'User ID is required' }, true);
+                return;
+            }
+
+            try {
+                const response = await fetch('/users/' + userId + '?initialBookmark=' + encodeURIComponent(document.getElementById('initialBookmark').value));
+                const data = await response.json();
+                setOutput(data, !response.ok);
+            } catch (error) {
+                setOutput({ error: 'Network error: ' + error.message }, true);
+            }
+        }
+
+        async function getAllUsers() {
+            try {
+                const response = await fetch('/users/?initialBookmark=' + encodeURIComponent(document.getElementById('initialBookmark').value));
+                const data = await response.json();
+                setOutput(data, !response.ok);
+            } catch (error) {
+                setOutput({ error: 'Network error: ' + error.message }, true);
+            }
+        }
+
+        async function deleteUserById() {
+            const userId = document.getElementById('deleteUserId').value;
+
+            if (!userId) {
+                setOutput({ error: 'User ID is required' }, true);
+                return;
+            }
+
+            try {
+                const response = await fetch('/users/' + userId + '?initialBookmark=' + encodeURIComponent(document.getElementById('initialBookmark').value), {
+                    method: 'DELETE'
+                });
+                const data = await response.json();
+                setOutput(data, !response.ok);
+
+                if (response.ok) {
+                    document.getElementById('deleteUserId').value = '';
+                }
+            } catch (error) {
+                setOutput({ error: 'Network error: ' + error.message }, true);
+            }
+        }
+
+        async function deleteAllUsers() {
+            try {
+                const response = await fetch('/users/?initialBookmark=' + encodeURIComponent(document.getElementById('initialBookmark').value), {
+                    method: 'DELETE'
+                });
+                const data = await response.json();
+                setOutput(data, !response.ok);
+            } catch (error) {
+                setOutput({ error: 'Network error: ' + error.message }, true);
+            }
+        }
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,24 @@
+{
+    "workspaces": [
+        ".",
+        "../drizzle-orm/drizzle-orm"
+    ],
+    "private": true,
+    "name": "drizzle-d1-withsessions-example",
+    "version": "0.0.1",
+    "description": "An example project using Drizzle ORM with D1 and Cloudflare Sessions API",
+    "scripts": {
+        "types": "wrangler types",
+        "dev": "bun wrangler dev --ip 0.0.0.0",
+        "db:regen": "drizzle-kit generate && bun wrangler d1 migrations apply db-drizzle-d1-withsessions-example",
+        "db:migrateProduction": "wrangler d1 migrations apply db-drizzle-d1-withsessions-example --remote"
+    },
+    "dependencies": {
+        "drizzle-orm": "^0.44.3",
+        "hono": "^4.8.5"
+    },
+    "devDependencies": {
+        "drizzle-kit": "^0.31.4",
+        "wrangler": "^4.25.1"
+    }
+}
