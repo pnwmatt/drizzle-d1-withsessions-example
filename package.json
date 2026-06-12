@@ -14,7 +14,7 @@
         "db:migrateProduction": "wrangler d1 migrations apply db-drizzle-d1-withsessions-example --remote"
     },
     "dependencies": {
-        "drizzle-orm": "^0.44.3",
+        "drizzle-orm": "^0.45.2",
         "hono": "^4.8.5"
     },
     "devDependencies": {
